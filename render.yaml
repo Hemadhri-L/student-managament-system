@@ -1,0 +1,60 @@
+services:
+  # Backend API Service
+  - type: web
+    name: erp-backend
+    env: node
+    region: ohio # Default to US East (Ohio), change if needed
+    rootDir: backend
+    buildCommand: npm install
+    startCommand: npm start
+    envVars:
+      - key: NODE_VERSION
+        value: ~18.18.0
+      - key: PORT
+        value: 5000
+      - key: CLIENT_URL
+        fromService:
+          name: erp-frontend
+          type: static
+          property: url
+      - key: DB_HOST
+        sync: false
+      - key: DB_USER
+        sync: false
+      - key: DB_PASSWORD
+        sync: false
+      - key: DB_NAME
+        sync: false
+      - key: DB_PORT
+        sync: false
+      - key: DB_SSL
+        value: "true"
+      - key: JWT_SECRET
+        generateValue: true
+
+  # Frontend Static Site
+  - type: web
+    name: erp-frontend
+    env: static
+    region: ohio # Default to US East (Ohio), change if needed
+    rootDir: frontend
+    buildCommand: npm install && npm run build
+    staticPublishPath: build
+    envVars:
+      - key: NODE_VERSION
+        value: ~18.18.0
+      - key: REACT_APP_API_URL
+        fromService:
+          name: erp-backend
+          type: web
+          property: url
+          envVarFallback: /api
+      - key: REACT_APP_SOCKET_URL
+        fromService:
+          name: erp-backend
+          type: web
+          property: url
+    routes:
+      - type: rewrite
+        source: /*
+        destination: /index.html
